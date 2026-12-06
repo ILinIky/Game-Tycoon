@@ -13,6 +13,7 @@ import {
 } from "../../game/economy/financialStats";
 import { studioValue } from "../../game/economy/valuation";
 import { gameTotals } from "../../game/projects/archive";
+import { CompanyValueChart } from "../CompanyValueChart";
 export default function StatisticsView() {
   const store = useGame();
   const s = store.game;
@@ -166,6 +167,7 @@ export default function StatisticsView() {
           Verkaufsgebühren.
         </p>
       </section>
+      <CompanyValueChart />
       <div className="stats-grid">
         {[
           ["Veröffentlichte Spiele", games.count],

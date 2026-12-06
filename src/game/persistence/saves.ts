@@ -17,6 +17,10 @@ import { FACILITIES } from "../config/offices";
 import { featureDefaults } from "../initial";
 import { isOwnPlatform } from "../market/platforms";
 import { MAX_PRODUCTION_QUEUE, validQueuedInput } from "../projects/queue";
+import { DECOR, WALL_COLORS, decorBlocker } from "../office/decor";
+import { DEPARTMENT_FOCUS } from "../employees/departments";
+import { MAX_VALUE_HISTORY, recordValue } from "../economy/valueHistory";
+import { refreshStockPrice } from "../market/stockPricing";
 type Obj = Record<string, unknown>;
 const object = (v: unknown): v is Obj =>
   !!v && typeof v === "object" && !Array.isArray(v);
@@ -100,6 +104,7 @@ const project = (v: unknown) =>
   ) &&
   strings(v.platforms) &&
   strings(v.team) &&
+  (v.departmentId === undefined || typeof v.departmentId === "string") &&
   (v.production === undefined || validProductionOrigin(v.production)) &&
   (v.autoReleased === undefined || typeof v.autoReleased === "boolean") &&
   fields(v.points, points) &&
@@ -360,6 +365,25 @@ export function validateSave(v: unknown): GameState {
     ? result.facilities.filter((id) => FACILITIES.some((f) => f.id === id))
     : [];
   normalizeFeatures(result);
+  validateStudioManagement(result);
+  if (
+    result.valueHistory !== undefined &&
+    (!Array.isArray(result.valueHistory) ||
+      result.valueHistory.length > MAX_VALUE_HISTORY ||
+      !result.valueHistory.every(
+        (x, i, all) =>
+          fields(x, ["day", "studio", "group"]) &&
+          Number.isInteger(x.day) &&
+          x.day >= 0 &&
+          x.day <= result.day &&
+          x.studio >= 0 &&
+          x.group >= 0 &&
+          (i === 0 || x.day > all[i - 1].day),
+      ))
+  )
+    throw new Error("Ungültiger Firmenwertverlauf im Spielstand.");
+  refreshStockPrice(result);
+  recordValue(result);
   const ids = new Set(result.employees.map((e) => e.id));
   if (
     ids.size !== result.employees.length ||
@@ -374,6 +398,127 @@ export function validateSave(v: unknown): GameState {
     throw new Error("Ungültige Referenzen im Spielstand.");
   result.speed = 0;
   return result;
+}
+function validateStudioManagement(s: GameState) {
+  const staff = new Set(s.employees.map((e) => e.id));
+  const seen = new Set<string>();
+  const teams = s.departments as unknown;
+  if (
+    teams !== undefined &&
+    (!Array.isArray(teams) ||
+      teams.length > 20 ||
+      !teams.every((d) => {
+        if (
+          !fields(d, ["cohesion", "unsettledUntil"], ["id", "name", "focus"]) ||
+          !((d.focus as string) in DEPARTMENT_FOCUS) ||
+          !strings(d.members) ||
+          !(d.name as string).trim() ||
+          (d.name as string).length > 32 ||
+          (d.cohesion as number) < 0 ||
+          (d.cohesion as number) > 100 ||
+          !Number.isInteger(d.unsettledUntil) ||
+          (d.unsettledUntil as number) < 0 ||
+          (d.leader !== undefined &&
+            (typeof d.leader !== "string" || !d.members.includes(d.leader)))
+        )
+          return false;
+        for (const id of d.members) {
+          if (!staff.has(id) || seen.has(id)) return false;
+          seen.add(id);
+        }
+        return true;
+      }) ||
+      new Set(teams.map((d) => d.id)).size !== teams.length)
+  )
+    throw new Error("Ungültige feste Teams.");
+  s.departments ??= [];
+  const design = s.officeDesign as unknown;
+  if (design !== undefined) {
+    if (
+      !object(design) ||
+      typeof design.wall !== "string" ||
+      !WALL_COLORS[design.wall] ||
+      !Array.isArray(design.items) ||
+      design.items.length > 60 ||
+      !design.items.every(
+        (d) =>
+          fields(d, ["x", "y"], ["id", "kind"]) &&
+          (d.kind as string) in DECOR &&
+          typeof d.rotated === "boolean" &&
+          (d.stored === undefined || typeof d.stored === "boolean") &&
+          (d.kind !== "trophy" ||
+            (Number.isInteger(d.awardIndex) &&
+              !!s.awards[d.awardIndex as number])),
+      )
+    )
+      throw new Error("Ungültige Bürogestaltung.");
+    if (new Set(design.items.map((d) => d.id)).size !== design.items.length)
+      throw new Error("Doppelte Dekoration im Spielstand.");
+    const trophies = design.items
+      .filter((d) => d.kind === "trophy")
+      .map((d) => d.awardIndex);
+    if (new Set(trophies).size !== trophies.length)
+      throw new Error("Doppelte Trophäen im Spielstand.");
+    for (const item of s.officeDesign!.items)
+      if (!item.stored && decorBlocker(s, item, item.id))
+        throw new Error("Ungültige Dekorationsposition.");
+  }
+  s.officeDesign ??= { wall: "#bdc8b6", items: [] };
+  for (const sub of s.subsidiaries) {
+    const m = sub.mandate as unknown;
+    if (
+      m !== undefined &&
+      (!fields(m, [], ["genre", "size", "brand"]) ||
+        !GENRES.includes(m.genre as (typeof GENRES)[number]) ||
+        !["Small", "Medium", "AAA"].includes(m.size as string) ||
+        typeof m.repeat !== "boolean" ||
+        !(m.brand as string).trim() ||
+        (m.brand as string).length > 40 ||
+        (m.brandId !== undefined && typeof m.brandId !== "string"))
+    )
+      throw new Error("Ungültiger Tochterstudio-Plan.");
+    const p = sub.development as unknown;
+    if (
+      p !== undefined &&
+      (!fields(
+        p,
+        ["budget", "elapsed", "duration"],
+        ["title", "genre", "size"],
+      ) ||
+        !GENRES.includes(p.genre as (typeof GENRES)[number]) ||
+        !["Small", "Medium", "AAA"].includes(p.size as string) ||
+        (p.budget as number) < 0 ||
+        (p.duration as number) <= 0 ||
+        (p.elapsed as number) < 0 ||
+        (p.elapsed as number) > (p.duration as number) ||
+        (p.brandId !== undefined && typeof p.brandId !== "string"))
+    )
+      throw new Error("Ungültige Tochterstudio-Produktion.");
+    if (
+      [sub.releases, sub.earned, sub.salesRevenue].some(
+        (v) => v !== undefined && (!numeric(v) || v < 0),
+      )
+    )
+      throw new Error("Ungültige Tochterstudio-Statistik.");
+    if (
+      sub.lastRelease !== undefined &&
+      (!fields(sub.lastRelease, ["score", "day"], ["title"]) ||
+        sub.lastRelease.score < 0 ||
+        sub.lastRelease.score > 10)
+    )
+      throw new Error("Ungültiger Tochterstudio-Release.");
+  }
+  for (const g of s.market.rivalGames ?? [])
+    if (
+      g.subsidiary !== undefined &&
+      (typeof g.subsidiary !== "boolean" ||
+        !Object.keys(SIZES).includes(g.size) ||
+        !GENRES.includes(g.genre) ||
+        [g.revenue, g.units].some(
+          (v) => v !== undefined && (!numeric(v) || v < 0),
+        ))
+    )
+      throw new Error("Ungültige Group-Verkaufsdaten.");
 }
 function database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

@@ -5,6 +5,7 @@ import { nice, scaled } from "../economy/scale";
 import { BALANCE } from "../config/balance";
 import { notify } from "../events/events";
 import { bookInvestment } from "../economy/valuation";
+import { decorBlocker } from "./decor";
 
 export const office = (s: GameState) => OFFICES[s.company.office] ?? OFFICES[0];
 export const officeRent = (s: GameState) => scaled(s, office(s).rent);
@@ -84,7 +85,11 @@ export function moveOffice(s: GameState) {
   s.finances.at(-1)!.expenses += cost;
   bookInvestment(s, cost);
   s.company.office++;
+  for (const item of s.officeDesign?.items ?? []) {
+    if (!item.stored && decorBlocker(s, item, item.id)) item.stored = true;
+  }
   notify(s, "Raum für mehr", `Dein Studio zieht in ${next.name}.`, "success");
+  if (s.officeDesign?.items.some((d) => d.stored)) notify(s, "Dekoration sicher eingelagert", "Im neuen Büro belegte Dekoration findest du im Einrichtungsmodus unter vorhandenen Objekten. Platziere sie dort erneut.");
 }
 
 export const trainingCost = (s: GameState) =>

@@ -51,6 +51,7 @@ import { DESIGN_FOCUS, AMBITIONS } from "../game/config/design";
 import { GAME_FEATURES } from "../game/config/features";
 import { Modal, Button, Badge } from "./ui";
 import GameSelect from "./game/GameSelect";
+import TeamPicker from "./game/TeamPicker";
 import { applyProductionPreset } from "../game/projects/presets";
 import { MAX_PRODUCTION_QUEUE, validQueuedInput } from "../game/projects/queue";
 export default function ProjectWizard({
@@ -805,40 +806,7 @@ export default function ProjectWizard({
                   ein Projekt oder stelle neue Talente ein.
                 </p>
               )}
-              <div className="team-options">
-                {free.map((e) => (
-                  <button
-                    className={`choice team-choice ${input.team.includes(e.id) ? "selected" : ""}`}
-                    key={e.id}
-                    onClick={() =>
-                      update(
-                        "team",
-                        input.team.includes(e.id)
-                          ? input.team.filter((id) => id !== e.id)
-                          : [...input.team, e.id],
-                      )
-                    }
-                  >
-                    <span className="avatar">
-                      {e.name
-                        .split(" ")
-                        .map((n) => n[0])
-                        .join("")
-                        .slice(0, 2)}
-                    </span>
-                    <div>
-                      <strong>{e.name}</strong>
-                      <small>
-                        {e.role} · Design {Math.round(e.skills.design)} ·
-                        Technik {Math.round(e.skills.programming)} · Grafik{" "}
-                        {Math.round(e.skills.art)} · Audio{" "}
-                        {Math.round(e.skills.audio)}
-                      </small>
-                    </div>
-                    {input.team.includes(e.id) && <Check size={18} />}
-                  </button>
-                ))}
-              </div>
+              <TeamPicker value={input.team} onChange={(ids) => update("team", ids)} departmentId={input.departmentId} onDepartment={(id) => update("departmentId", id)} minimum={SIZES[input.size].team} />
               <label>Veröffentlichung</label>
               <div className="publisher-options">
                 <button

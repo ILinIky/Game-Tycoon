@@ -140,6 +140,14 @@ export function dismiss(s: GameState, id: string) {
   const e = s.employees.find((x) => x.id === id);
   if (!e || e.role === "Gründer") return;
   s.employees = s.employees.filter((x) => x.id !== id);
+  for (const d of s.departments ?? []) {
+    if (d.members.includes(id)) {
+      d.members = d.members.filter((m) => m !== id);
+      d.cohesion = Math.max(0, d.cohesion - 25);
+      d.unsettledUntil = s.day + 14;
+      if (d.leader === id) delete d.leader;
+    }
+  }
   for (const p of s.projects) p.team = p.team.filter((m) => m !== id);
   if (s.engineProject) s.engineProject.team = s.engineProject.team.filter((m) => m !== id);
   if (s.consoleProject) s.consoleProject.team = s.consoleProject.team.filter((m) => m !== id);

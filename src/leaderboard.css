@@ -644,6 +644,22 @@
 .ranking-company-value {
   text-align: right;
 }
+.ranking-valuation-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 7px;
+  color: #b0c4bb;
+  font-size: 10px;
+  line-height: 1.5;
+  white-space: normal;
+}
+.ranking-group-identity .ranking-valuation-note {
+  display: block;
+  margin-top: 8px;
+  color: #d8c28d;
+  line-height: 1.5;
+}
 .ranking-company-value strong {
   font: 600 13px var(--font-display);
   white-space: nowrap;

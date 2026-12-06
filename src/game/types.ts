@@ -54,6 +54,7 @@ export interface Employee {
   perk?: string;
 }
 export interface GameProject {
+  departmentId?: string;
   id: string;
   name: string;
   genre: Genre;
@@ -61,13 +62,7 @@ export interface GameProject {
   platforms: string[];
   audience: string;
   size:
-    | "Indie"
-    | "Small"
-    | "Medium"
-    | "AAA"
-    | "Blockbuster"
-    | "Mega"
-    | "Legend";
+    "Indie" | "Small" | "Medium" | "AAA" | "Blockbuster" | "Mega" | "Legend";
   team: string[];
   duration: number;
   elapsed: number;
@@ -255,6 +250,9 @@ export interface Competitor {
   strength?: number;
 }
 export interface RivalGame {
+  subsidiary?: boolean;
+  revenue?: number;
+  units?: number;
   id: string;
   title: string;
   studio: string;
@@ -296,6 +294,7 @@ export interface ContractState {
   failed: number;
 }
 export interface ChartEntry {
+  group?: boolean;
   id: string;
   title: string;
   studio: string;
@@ -338,6 +337,46 @@ export interface Subsidiary {
   /** Monthly profit in 1990 euros. */
   income: number;
   strength: number;
+  mandate?: SubsidiaryMandate;
+  development?: {
+    title: string;
+    genre: Genre;
+    size: "Small" | "Medium" | "AAA";
+    budget: number;
+    elapsed: number;
+    duration: number;
+    brandId?: string;
+  };
+  releases?: number;
+  earned?: number;
+  salesRevenue?: number;
+  lastRelease?: { title: string; score: number; day: number };
+}
+export interface SubsidiaryMandate {
+  genre: Genre;
+  size: "Small" | "Medium" | "AAA";
+  brand: string;
+  brandId?: string;
+  repeat: boolean;
+}
+export interface Department {
+  id: string;
+  name: string;
+  members: string[];
+  leader?: string;
+  focus: "systems" | "technology" | "atmosphere";
+  cohesion: number;
+  unsettledUntil: number;
+}
+export type DecorKind = "plant" | "sofa" | "table" | "shelf" | "trophy";
+export interface OfficeDecoration {
+  stored?: boolean;
+  id: string;
+  kind: DecorKind;
+  x: number;
+  y: number;
+  rotated: boolean;
+  awardIndex?: number;
 }
 /** Real company bought through the market, part of the player's group. */
 export interface Holding {
@@ -476,6 +515,9 @@ export interface Recruitment {
   budget: number;
 }
 export interface GameState {
+  valueHistory?: { day: number; studio: number; group: number }[];
+  departments?: Department[];
+  officeDesign?: { wall: string; items: OfficeDecoration[] };
   version: 1;
   day: number;
   speed: 0 | 1 | 4 | 8 | 12;
@@ -552,4 +594,5 @@ export type ProjectInput = Pick<
   | "priceFactor"
   | "marketing"
   | "features"
+  | "departmentId"
 >;

@@ -68,7 +68,7 @@ export default function GroupPortfolio({ sell = false }: { sell?: boolean }) {
       kind: "Tochterstudio",
       value: subsidiaryValue(s, x.income),
       monthly: Math.round(scaled(s, x.income) * bonus),
-      earned: null,
+      earned: x.earned ?? null,
       since: x.since,
       holding: false,
       change: null,

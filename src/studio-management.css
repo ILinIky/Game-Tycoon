@@ -1,0 +1,236 @@
+.departments-panel,
+.subsidiaries-panel {
+  display: grid;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+.department-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 16px;
+}
+.departments-workspace,
+.department-card {
+  padding: clamp(18px, 2.5vw, 28px);
+  min-width: 0;
+}
+.departments-workspace {
+  display: grid;
+  gap: 24px;
+}
+.departments-intro h2 {
+  margin: 10px 0 12px;
+  line-height: 1.3;
+}
+.departments-intro p {
+  margin: 0;
+  max-width: 720px;
+  line-height: 1.7;
+  color: #b0c4bb;
+}
+.departments-panel .department-create,
+.departments-panel .department-assignment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 16px;
+}
+.department-create {
+  padding-bottom: 24px;
+  border-bottom: 1px solid #acc2ad24;
+}
+.department-assignment {
+  padding: 18px;
+  border: 1px solid #acc2ad24;
+  border-radius: 8px;
+  background: #182f38;
+}
+.departments-panel .team-picker {
+  padding: 0;
+  gap: 18px;
+}
+.departments-panel .studio-form-row > .button {
+  min-height: 44px;
+}
+.department-card .studio-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.department-card .studio-form-row > label:first-child {
+  grid-column: 1 / -1;
+}
+.department-feedback {
+  margin: 0;
+  color: #b5d6bd;
+  font-size: 13px;
+}
+.departments-panel .bulk-staff-list {
+  padding: 4px;
+  scrollbar-gutter: stable;
+}
+.department-card,
+.subsidiary-plan,
+.office-designer {
+  display: grid;
+  gap: 14px;
+}
+.studio-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.studio-section-head h2,
+.studio-section-head h3 {
+  margin: 0;
+}
+.studio-section-head > span {
+  font-size: 12px;
+  color: #98aaa7;
+}
+.studio-form-row {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.studio-form-row > label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 170px;
+  min-width: 0;
+  font-size: 12px;
+}
+.studio-form-row input:not([type="checkbox"]),
+.studio-form-row .game-select {
+  min-height: 44px;
+  height: 44px;
+}
+.studio-form-row input,
+.subsidiary-plan > label > input:not([type="checkbox"]) {
+  width: 100%;
+}
+.studio-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.studio-toolbar > span,
+.studio-toolbar > small {
+  font-size: 12px;
+  color: #b5c9bf;
+}
+.team-picker {
+  display: grid;
+  gap: 14px;
+  padding: 14px 0;
+}
+.team-picker > label {
+  display: grid;
+  gap: 8px;
+}
+.bulk-staff-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  max-height: 360px;
+  overflow: auto;
+  gap: 8px;
+  padding: 2px;
+}
+.bulk-staff {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 12px;
+  min-height: 78px;
+  background: #182c32;
+  border: 1px solid #3d5155;
+  border-radius: 10px;
+  color: #e4ece5;
+  cursor: pointer;
+}
+.bulk-staff.selected {
+  border-color: #9cc9ac;
+  background: #28463f;
+}
+.bulk-staff > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.bulk-staff strong,
+.bulk-staff small {
+  display: block;
+}
+.bulk-staff small {
+  font-size: 11px;
+  line-height: 1.6;
+  color: #b0c4bb;
+}
+.bulk-staff:focus-visible,
+.decor-preview:focus-visible {
+  outline: 2px solid #e9c48b;
+  outline-offset: 2px;
+}
+.studio-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.studio-checkbox input {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+  margin: 0;
+  accent-color: #9ac8a4;
+}
+.subsidiary-progress {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 10px;
+  background: #1e3439;
+}
+.subsidiary-progress small {
+  color: #b3c5bc;
+}
+.decor-preview {
+  display: block;
+  width: 100%;
+  height: clamp(320px, 45vw, 540px);
+  border: 1px solid #3d5556;
+  border-radius: 12px;
+  cursor: crosshair;
+}
+.office-designer {
+  margin: 22px 0;
+}
+.office-designer > p,
+.department-card > p,
+.subsidiary-plan > p {
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .departments-panel .department-create,
+  .departments-panel .department-assignment,
+  .department-card .studio-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .departments-panel .department-create > .button,
+  .departments-panel .department-assignment > .button {
+    width: 100%;
+  }
+  .studio-toolbar .button {
+    flex: 1 1 140px;
+  }
+  .studio-form-row > label {
+    flex-basis: 100%;
+  }
+}

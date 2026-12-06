@@ -5,6 +5,7 @@ import { clamp, random } from "../utils";
 import { scaled } from "../economy/scale";
 import { techEffects } from "../research/research";
 import { companyFactor } from "./marketCycle";
+import { refreshStockPrice } from "./stockPricing";
 
 /** A company that can be bought, with its market value in euros. */
 export interface CompanyOffer {
@@ -88,6 +89,7 @@ export function buyCompany(s: GameState, c: CompanyOffer) {
   };
   s.holdings = [...holdingsOf(s), holding];
   s.company.reputation = clamp(s.company.reputation + 1);
+  refreshStockPrice(s);
   notify(
     s,
     "Übernahme abgeschlossen",
@@ -103,6 +105,7 @@ export function sellCompany(s: GameState, id: string) {
   const proceeds = Math.round(currentValue(h, s.day) * SALE_SHARE);
   s.company.cash += proceeds;
   s.holdings = holdingsOf(s).filter((x) => x.id !== id);
+  refreshStockPrice(s);
   notify(
     s,
     "Beteiligung verkauft",
@@ -162,7 +165,14 @@ export function groupStats(s: GameState) {
   const subsidiariesIncome = Math.round(
     s.subsidiaries.reduce((n, x) => n + scaled(s, x.income), 0) * bonus,
   );
-  const value = studio + holdingsValue + subsidiariesValue;
+  // Clamp only after consolidation, otherwise studio debt disappears when
+  // acquisitions leave its net valuation below zero.
+  const studioNet =
+    studioParts.cash +
+    studioParts.earnings +
+    studioParts.brand +
+    studioParts.assets;
+  const value = Math.max(0, studioNet + holdingsValue + subsidiariesValue);
   // A listed group is valued at its market capitalisation.
   const marketCap = s.stock ? Math.round(s.stock.price * s.stock.shares) : null;
   return {
@@ -170,6 +180,7 @@ export function groupStats(s: GameState) {
     active: holdings.length + s.subsidiaries.length > 0 || !!s.stock,
     studio,
     studioParts,
+    studioNet,
     holdingsValue,
     subsidiariesValue,
     /** Fundamental value of everything the group owns. */
@@ -179,7 +190,9 @@ export function groupStats(s: GameState) {
     holdingsIncome,
     subsidiariesIncome,
     monthlyIncome: holdingsIncome + subsidiariesIncome,
-    earned: holdings.reduce((n, h) => n + h.earned, 0),
+    earned:
+      holdings.reduce((n, h) => n + h.earned, 0) +
+      s.subsidiaries.reduce((n, sub) => n + (sub.earned ?? 0), 0),
     companies: holdings.length + s.subsidiaries.length,
   };
 }

@@ -298,9 +298,11 @@ export default function Leaderboard() {
             </strong>
             <span className="podium-caption">
               {entry.player
-                ? "Simulierter Firmenwert"
+                ? "Substanzwert des Studios"
                 : entry.group
-                  ? "Simulierter Gruppenwert"
+                  ? stats.marketCap !== null
+                    ? "Börsenwert der Group"
+                    : "Substanzwert der Group"
                   : "Börsenwert"}
             </span>
           </motion.article>
@@ -408,10 +410,28 @@ export default function Leaderboard() {
               {stats.companies} übernommene Unternehmen · Studio, Tochterstudios
               und Beteiligungen
             </small>
+            {stats.marketCap !== null && (
+              <small className="ranking-valuation-note">
+                Substanzwert{" "}
+                {value(stats.fundamental * marketSnapshot.usdPerEur)}
+                {" · "}
+                {stats.value >= stats.fundamental
+                  ? "Börsenaufschlag"
+                  : "Börsenabschlag"}{" "}
+                {value(
+                  Math.abs(stats.value - stats.fundamental) *
+                    marketSnapshot.usdPerEur,
+                )}
+              </small>
+            )}
           </div>
           <div className="ranking-group-figures">
             <span>
-              <small>Gruppenwert</small>
+              <small>
+                {stats.marketCap !== null
+                  ? "Börsenwert der Group"
+                  : "Substanzwert der Group"}
+              </small>
               <strong title={value(groupEntry.valueUsd, true)}>
                 {value(groupEntry.valueUsd)}
               </strong>
@@ -659,9 +679,9 @@ export default function Leaderboard() {
                         </strong>
                         <small>
                           {entry.player
-                            ? "Simulierter Wert"
+                            ? "Substanzwert des Studios"
                             : entry.group
-                              ? `Simulierter Gruppenwert · ${stats.companies} Unternehmen`
+                              ? `${stats.marketCap !== null ? "Börsenwert der Group" : "Substanzwert der Group"} · ${stats.companies} übernommene Unternehmen`
                               : entry.model
                                 ? "Modellstufe · angenommener Wert"
                                 : `${entry.ticker} · ${countryLabel(entry.country)}`}
@@ -684,6 +704,24 @@ export default function Leaderboard() {
                     <strong title={value(entry.valueUsd, true)}>
                       {value(entry.valueUsd)}
                     </strong>
+                    {entry.group && stats.marketCap !== null && (
+                      <span className="ranking-valuation-detail">
+                        <span>
+                          Substanz:{" "}
+                          {value(stats.fundamental * marketSnapshot.usdPerEur)}
+                        </span>
+                        <span>
+                          {stats.value >= stats.fundamental
+                            ? "Aufschlag"
+                            : "Abschlag"}
+                          :{" "}
+                          {value(
+                            Math.abs(stats.value - stats.fundamental) *
+                              marketSnapshot.usdPerEur,
+                          )}
+                        </span>
+                      </span>
+                    )}
                     {!entry.player && !entry.model && !entry.group && (
                       <a
                         href={entry.sourceUrl}

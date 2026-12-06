@@ -54,6 +54,7 @@ import { money, number } from "../../game/utils";
 import { Button, Card, PanelTitle, Progress } from "../ui";
 import { useStudioMotion } from "../game/GameMotion";
 import type { GameState, Platform } from "../../game/types";
+import SubsidiariesPanel from "../game/SubsidiariesPanel";
 
 const KIND_ICON: Record<NonNullable<Platform["kind"]>, LucideIcon> = {
   pc: Monitor,
@@ -146,7 +147,7 @@ function ChartsCard({ s }: { s: GameState }) {
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0 }}
                   transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                  className={`chart-entry ${e.own ? "own" : ""} rank-${e.rank}`}
+                  className={`chart-entry ${e.own || e.group ? "own" : ""} rank-${e.rank}`}
                 >
                   <span className="chart-rank">{e.rank === 1 ? <Crown size={14} /> : e.rank}</span>
                   <span className={`chart-move ${move}`}>
@@ -155,7 +156,7 @@ function ChartsCard({ s }: { s: GameState }) {
                   <span className="chart-title">
                     <strong>{e.title}</strong>
                     <small>
-                      {e.studio} · {e.weeks} {e.weeks === 1 ? "Woche" : "Wochen"}
+                      {e.studio}{e.group ? " · Deine Group" : ""} · {e.weeks} {e.weeks === 1 ? "Woche" : "Wochen"}
                     </small>
                   </span>
                   <span className="chart-units">{number(e.units)}</span>
@@ -393,6 +394,7 @@ export default function MarketView() {
         </Card>
       </div>
       <AcquisitionsCard s={s} />
+      <SubsidiariesPanel />
       <RivalsCard s={s} />
     </div>
   );

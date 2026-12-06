@@ -1,5 +1,6 @@
+import TeamPicker from "../game/TeamPicker";
 import { useState } from "react";
-import { Check, Cpu, Gamepad2, Lock } from "lucide-react";
+import { Cpu, Gamepad2, Lock } from "lucide-react";
 import { useGame } from "../../store/gameStore";
 import {
   CONSOLE_MIN_TEAM,
@@ -21,7 +22,7 @@ import {
   platformStatus,
   STATUS_LABEL,
 } from "../../game/market/platforms";
-import { isAssigned } from "../../game/employees/assignment";
+
 import { OFFICES } from "../../game/config/balance";
 import { date, money, number } from "../../game/utils";
 import { Badge, Button, Card, Empty, PanelTitle, Progress } from "../ui";
@@ -42,7 +43,7 @@ export default function HardwareView() {
     `Studio Zero ${generation === 1 ? "One" : generation}`,
   );
   const [team, setTeam] = useState<string[]>([]);
-  const free = s.employees.filter((e) => !isAssigned(s, e.id));
+
   const blocker = consoleBlocker(s, team);
   const consoles = ownConsoles(s);
   if (s.company.office < CONSOLE_OFFICE && !consoles.length && !project)
@@ -118,37 +119,7 @@ export default function HardwareView() {
               onChange={(e) => setName(e.target.value)}
             />
           </label>
-          <div className="hardware-candidates">
-            {free.map((e) => {
-              const on = team.includes(e.id);
-              return (
-                <button
-                  key={e.id}
-                  className={`choice team-choice ${on ? "selected" : ""}`}
-                  aria-pressed={on}
-                  onClick={() =>
-                    setTeam(
-                      on ? team.filter((id) => id !== e.id) : [...team, e.id],
-                    )
-                  }
-                >
-                  <span className="avatar">{initials(e.name)}</span>
-                  <div>
-                    <strong>{e.name}</strong>
-                    <small>
-                      Technik {Math.round(e.skills.programming)} · Grafik{" "}
-                      {Math.round(e.skills.art)} · Design{" "}
-                      {Math.round(e.skills.design)}
-                    </small>
-                  </div>
-                  {on && <Check size={16} />}
-                </button>
-              );
-            })}
-            {!free.length && (
-              <p className="hint">Alle Teammitglieder sind verplant.</p>
-            )}
-          </div>
+          <TeamPicker value={team} onChange={setTeam} minimum={CONSOLE_MIN_TEAM} skill="programming" />
           <div className="hardware-start">
             <span>
               {team.length} / {CONSOLE_MIN_TEAM} Entwickler · etwa{" "}

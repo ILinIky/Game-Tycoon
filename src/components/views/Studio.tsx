@@ -15,6 +15,7 @@ import { scaled } from "../../game/economy/scale";
 import { money } from "../../game/utils";
 import { Button, Card, Progress } from "../ui";
 import Office from "../Office";
+import OfficeDesigner from "../game/OfficeDesigner";
 
 
 export default function StudioView() {
@@ -63,6 +64,7 @@ export default function StudioView() {
         </div>
       </Card>
 
+      <OfficeDesigner />
       <section className="office-section">
         <div className="office-section-head">
           <h3>Einrichtungen</h3>

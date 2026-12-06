@@ -1,6 +1,7 @@
 import type { GameState, ReleasedGame, StockState } from "../types";
 import { groupStats, holdingsOf, type CompanyOffer } from "./holdings";
-import { marketIndex } from "./marketCycle";
+import { fairMarketCap, refreshStockPrice } from "./stockPricing";
+export { fairMarketCap } from "./stockPricing";
 import { notify } from "../events/events";
 import { clamp, random } from "../utils";
 import { SIZES } from "../config/balance";
@@ -40,14 +41,6 @@ function revenueSince(s: GameState, day: number) {
     .reduce((n, f) => n + f.revenue, 0);
 }
 
-/** Market capitalisation implied by fundamentals, mood and market cycle. */
-export function fairMarketCap(
-  s: GameState,
-  sentiment = s.stock?.sentiment ?? 1,
-) {
-  return groupStats(s).fundamental * sentiment * marketIndex(s.day);
-}
-
 /** Lists the group: new shares are sold to investors for fresh capital. */
 export function goPublic(s: GameState, float: number) {
   const blocker = ipoBlocker(s);
@@ -72,6 +65,7 @@ export function goPublic(s: GameState, float: number) {
     target: Math.max(1, quarterRevenue * QUARTER_GROWTH),
   };
   s.company.reputation = clamp(s.company.reputation + 5);
+  refreshStockPrice(s);
   notify(
     s,
     "Börsengang geglückt",
@@ -100,6 +94,7 @@ export function buyBack(s: GameState) {
   s.company.cash -= cost;
   stock.shares -= amount;
   stock.sentiment = clamp(stock.sentiment + 0.03, 0.5, 1.8);
+  refreshStockPrice(s);
   notify(
     s,
     "Aktienrückkauf",
@@ -119,6 +114,7 @@ export function issueShares(s: GameState) {
   stock.shares += amount;
   s.company.cash += proceeds;
   stock.sentiment = clamp(stock.sentiment - 0.03, 0.5, 1.8);
+  refreshStockPrice(s);
   notify(
     s,
     "Kapitalerhöhung",
@@ -156,11 +152,6 @@ export function stockTick(s: GameState) {
     0.5,
     1.8,
   );
-  stock.price = Math.max(0.01, fairMarketCap(s) / stock.shares);
-  if (s.day % 7 === 0) {
-    stock.history.push({ day: s.day, price: stock.price });
-    stock.history = stock.history.slice(-260);
-  }
   if (s.day - stock.quarterStart >= QUARTER_DAYS) {
     const revenue = revenueSince(s, stock.quarterStart);
     const beat = revenue >= stock.target;
@@ -186,6 +177,11 @@ export function stockTick(s: GameState) {
         : `Umsatz ${Math.round(revenue).toLocaleString("de-DE")} € statt ${Math.round(stock.lastQuarter.target).toLocaleString("de-DE")} €. Der Kurs gibt nach.`,
       beat ? "success" : "warning",
     );
+  }
+  refreshStockPrice(s);
+  if (s.day % 7 === 0) {
+    stock.history.push({ day: s.day, price: stock.price });
+    stock.history = stock.history.slice(-260);
   }
 }
 
@@ -232,6 +228,7 @@ export function mergeCompany(s: GameState, c: CompanyOffer) {
     },
   ];
   s.company.reputation = clamp(s.company.reputation + 2);
+  refreshStockPrice(s);
   notify(
     s,
     "Fusion abgeschlossen",

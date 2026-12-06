@@ -14,6 +14,7 @@ import "./engine.css";
 import "./production.css";
 import "./office.css";
 import "./features.css";
+import "./studio-management.css";
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <App />

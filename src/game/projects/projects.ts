@@ -1,4 +1,5 @@
 import { sequelPlan, seriesQuality } from "./franchise";
+import { departmentEffects } from "../employees/departments";
 import { resolvePublisher } from "../contracts/contracts";
 import { perkQuality } from "../employees/perks";
 import { isAvailable } from "../market/platforms";
@@ -53,6 +54,8 @@ export function projectCost(s: GameState, input: ProjectInput) {
   );
 }
 export function createProject(s: GameState, input: ProjectInput) {
+  if (new Set(input.team).size !== input.team.length) throw new Error("Mitarbeiter können nur einmal zugewiesen werden.");
+  if (input.departmentId && !s.departments?.some((d) => d.id === input.departmentId)) throw new Error("Das feste Team existiert nicht mehr.");
   const cost = projectCost(s, input);
   const spec = SIZES[input.size];
   const available = input.team.every(
@@ -180,7 +183,8 @@ export function quality(s: GameState, p: GameProject) {
       facilityEffects(s).quality +
       featureEffects(p).quality +
       seriesQuality(p, s) +
-      perkQuality(s, p) -
+      perkQuality(s, p) +
+      departmentEffects(s, p).quality -
       p.bugs * 0.5) *
       synergy(p.genre, p.theme) *
       perfection *

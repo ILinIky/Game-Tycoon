@@ -29,13 +29,11 @@ import {
 import type { BoothSize, Difficulty } from "../game/types";
 import { create } from "zustand";
 import { cloneState } from "../game/state";
+import { recordValue } from "../game/economy/valueHistory";
+import { refreshStockPrice } from "../game/market/stockPricing";
 import { checkAchievements } from "../game/progress/achievements";
 import { applyScenario, scenarioById } from "../game/config/scenarios";
-import {
-  loanAmount,
-  loanLimit,
-  patchCost,
-} from "../game/economy/scale";
+import { loanAmount, loanLimit, patchCost } from "../game/economy/scale";
 import {
   buildFacility,
   moveOffice,
@@ -73,7 +71,32 @@ import {
 } from "../game/research/research";
 import { clamp } from "../game/utils";
 import { notify } from "../game/events/events";
+import type {
+  Department,
+  OfficeDecoration,
+  SubsidiaryMandate,
+} from "../game/types";
+import {
+  assignDepartment,
+  saveDepartment,
+} from "../game/employees/departments";
+import { placeDecor, WALL_COLORS } from "../game/office/decor";
+import {
+  configureSubsidiary,
+  startSubsidiary,
+} from "../game/market/subsidiaries";
 type Store = {
+  saveDepartment: (
+    input: Pick<Department, "name" | "focus" | "leader">,
+    id?: string,
+  ) => boolean;
+  assignDepartment: (ids: string[], target?: string) => boolean;
+  removeDepartment: (id: string) => void;
+  wallColor: (color: string) => void;
+  placeDecor: (item: Omit<OfficeDecoration, "id">, id?: string) => boolean;
+  removeDecor: (id: string) => void;
+  configureSubsidiary: (name: string, mandate: SubsidiaryMandate) => boolean;
+  startSubsidiary: (name: string) => void;
   game: GameState;
   hydrated: boolean;
   error: string | null;
@@ -85,7 +108,11 @@ type Store = {
   found: (
     name: string,
     founder: string,
-    options?: { scenario?: string; difficulty?: Difficulty; tutorial?: boolean },
+    options?: {
+      scenario?: string;
+      difficulty?: Difficulty;
+      tutorial?: boolean;
+    },
   ) => void;
   advanceTutorial: (step: number | null) => void;
   project: (input: ProjectInput) => boolean;
@@ -157,6 +184,8 @@ export const useGame = create<Store>((set, get) => {
       fn(s);
       if (s.company.founded) checkAchievements(s);
       s.finances.at(-1)!.cash = s.company.cash;
+      refreshStockPrice(s);
+      recordValue(s);
       set({ game: s, error: null });
       return true;
     } catch (e) {
@@ -176,6 +205,36 @@ export const useGame = create<Store>((set, get) => {
     s.finances.at(-1)!.expenses += cost;
   };
   return {
+    saveDepartment: (input, id) => change((s) => saveDepartment(s, input, id)),
+    assignDepartment: (ids, target) =>
+      change((s) => assignDepartment(s, ids, target)),
+    removeDepartment: (id) =>
+      change((s) => {
+        s.departments = s.departments?.filter((d) => d.id !== id);
+        for (const p of s.projects)
+          if (p.departmentId === id) delete p.departmentId;
+        for (const p of s.productionPresets ?? [])
+          if (p.settings.departmentId === id) delete p.settings.departmentId;
+        for (const p of s.productionQueue ?? [])
+          if (p.input.departmentId === id) delete p.input.departmentId;
+      }),
+    wallColor: (color) =>
+      change((s) => {
+        if (!WALL_COLORS[color]) throw new Error("Unbekannte Wandfarbe.");
+        s.officeDesign ??= { wall: color, items: [] };
+        s.officeDesign.wall = color;
+      }),
+    placeDecor: (item, id) => change((s) => placeDecor(s, item, id)),
+    removeDecor: (id) =>
+      change((s) => {
+        if (s.officeDesign)
+          s.officeDesign.items = s.officeDesign.items.filter(
+            (d) => d.id !== id,
+          );
+      }),
+    configureSubsidiary: (name, mandate) =>
+      change((s) => configureSubsidiary(s, name, mandate)),
+    startSubsidiary: (name) => change((s) => startSubsidiary(s, name)),
     game: initialState(),
     hydrated: false,
     error: null,

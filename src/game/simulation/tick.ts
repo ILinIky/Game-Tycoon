@@ -36,9 +36,13 @@ import { consoleTick, payConsoles } from "../hardware/consoles";
 import { expoTick } from "../marketing/expo";
 import { yearTick } from "../progress/yearly";
 import { cloneState } from "../state";
+import { departmentEffects, departmentsTick } from "../employees/departments";
+import { subsidiariesTick } from "../market/subsidiaries";
+import { recordValue } from "../economy/valueHistory";
 export function tick(source: GameState): GameState {
   if (!source.company.founded || source.company.bankrupt) return source;
   const s = cloneState(source);
+  recordValue(s);
   s.day++;
   if (s.day > 1 && s.day % 30 === 1)
     s.finances.push({
@@ -49,6 +53,7 @@ export function tick(source: GameState): GameState {
     });
   const ledger = s.finances.at(-1)!;
   yearTick(s);
+  departmentsTick(s);
   const facility = facilityEffects(s);
   const bugRate = (1 - techEffects(s).bugs) * (1 - facility.bugs);
   const revenue = sales(s);
@@ -70,7 +75,7 @@ export function tick(source: GameState): GameState {
       (team.some((e) => e.trait === "Teamplayer") ? 1.07 : 1) *
       Math.min(1.6, 1 + (team.length - 1) * 0.16) *
       (1 + facility.speed) *
-      (hasPerk(team, "lead") ? 1.08 : 1);
+      (hasPerk(team, "lead") ? 1.08 : 1) * departmentEffects(s, p).speed;
     p.elapsed = Math.min(p.duration, p.elapsed + speed);
     p.progress = clamp((p.elapsed / p.duration) * 100);
     p.phase = PHASES[Math.min(5, Math.floor((p.progress / 100) * 6))];
@@ -164,8 +169,8 @@ export function tick(source: GameState): GameState {
     loyaltyTick(s);
   }
   expirePoaching(s);
-  stockTick(s);
   consoleTick(s);
+  subsidiariesTick(s);
   rivalsTick(s);
   updateMarket(s);
   expoTick(s);
@@ -202,6 +207,8 @@ export function tick(source: GameState): GameState {
   }
   processProductionQueue(s);
   if (s.day % 7 === 0) checkAchievements(s);
+  stockTick(s);
   // Keep the ledger so lifetime revenue and profit survive beyond ten years.
+  recordValue(s);
   return s;
 }

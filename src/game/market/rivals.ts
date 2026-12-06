@@ -12,6 +12,7 @@ import { notify } from "../events/events";
 import { marketScale, nice, scaled } from "../economy/scale";
 import { techEffects } from "../research/research";
 import { bookGroupIncome, bookInvestment } from "../economy/valuation";
+import { refreshStockPrice } from "./stockPricing";
 
 const WORDS_A = ["Shadow", "Iron", "Neon", "Crystal", "Silent", "Solar", "Wild", "Lost", "Crimson", "Thunder", "Frozen", "Golden", "Hidden", "Rogue", "Cosmic"];
 const WORDS_B = ["Circuit", "Harbor", "Legends", "Frontier", "Empire", "Drift", "Kingdom", "Protocol", "Odyssey", "Arena", "Tactics", "Saga", "Rush", "Horizon", "Quest"];
@@ -63,7 +64,7 @@ export function releaseRivalGame(s: GameState, c: Competitor) {
     score: Math.round(clamp(5 + strength * 0.55 + (random(s) - 0.5) * 3, 3, 9.6) * 10) / 10,
     releasedDay: s.day,
   };
-  s.market.rivalGames = [game, ...(s.market.rivalGames ?? [])].slice(0, 60);
+  s.market.rivalGames = [game, ...(s.market.rivalGames ?? []).filter((g) => g.subsidiary && s.day - g.releasedDay <= 400), ...(s.market.rivalGames ?? []).filter((g) => !g.subsidiary).slice(0, 59)];
   // Copycats crowd the genre the player just made popular.
   if (copying)
     s.market.popularity[game.genre] = clamp(
@@ -111,6 +112,7 @@ export function updateCharts(s: GameState) {
       title: g.title,
       studio: g.studio,
       own: false,
+      group: !!g.subsidiary,
       units: rivalWeekly(g, s.day),
     })),
   ].filter((c) => c.units > 0);
@@ -322,6 +324,7 @@ export function acquireStudio(s: GameState, name: string) {
   s.company.fans += 2500 * strength;
   s.company.reputation = clamp(s.company.reputation + 3);
   const capacity = OFFICES[s.company.office].capacity;
+  refreshStockPrice(s);
   if (s.employees.length < capacity) {
     const veteran = veteranFrom(s, c);
     s.employees.push(veteran);
@@ -361,11 +364,18 @@ function veteranFrom(s: GameState, c: Competitor): Employee {
 
 /** Pays subsidiary profits monthly; returns the total. */
 export function paySubsidiaries(s: GameState) {
+  const bonus = 1 + techEffects(s).income;
   const total = Math.round(
     s.subsidiaries.reduce((n, x) => n + scaled(s, x.income), 0) *
-      (1 + techEffects(s).income),
+      bonus,
   );
   if (!total) return 0;
+  let tracked = 0;
+  s.subsidiaries.forEach((sub, index) => {
+    const payment = index === s.subsidiaries.length - 1 ? total - tracked : Math.round(scaled(s, sub.income) * bonus);
+    sub.earned = (sub.earned ?? 0) + payment;
+    tracked += payment;
+  });
   s.company.cash += total;
   s.finances.at(-1)!.revenue += total;
   bookGroupIncome(s, total);

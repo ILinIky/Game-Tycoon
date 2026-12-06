@@ -24,7 +24,7 @@ export function pruneArchive(s: GameState) {
   let excess = s.games.length - MAX_ARCHIVED_GAMES;
   if (excess <= 0) return;
   const removable = [...s.games]
-    .filter((g) => !isOnSale(g, s.day) && !continuable(s, g))
+    .filter((g) => !isOnSale(g, s.day) && !continuable(s, g) && !s.subsidiaries.some((sub) => sub.mandate?.brandId === g.id || sub.development?.brandId === g.id))
     .sort((a, b) => a.releasedDay - b.releasedDay);
   const removed = new Set<string>();
   for (const g of removable) {

@@ -65,6 +65,7 @@ export function validQueuedInput(v: unknown): v is ProjectInput {
         v.ambition as string,
       )) ||
     (v.sequelOf !== undefined && typeof v.sequelOf !== "string") ||
+    (v.departmentId !== undefined && typeof v.departmentId !== "string") ||
     (v.priceFactor !== undefined &&
       !PRICE_STEPS.includes(v.priceFactor as number)) ||
     (v.marketing !== undefined &&
@@ -180,6 +181,8 @@ export function productionQueueStatus(
     );
   if (!s.engines.some((engine) => engine.id === input.engine))
     return status("blocked", "Engine fehlt");
+  if (input.departmentId && !s.departments?.some((d) => d.id === input.departmentId))
+    return status("blocked", "Festes Team fehlt", "Plane das Projekt mit einem vorhandenen Team neu ein.");
   if (s.company.office < SIZES[input.size].office)
     return status(
       "blocked",

@@ -19,6 +19,7 @@ import { money } from "../../game/utils";
 import { Badge, Button, Card, Progress } from "../ui";
 import type { Employee, Role } from "../../game/types";
 import GameSelect from "../game/GameSelect";
+import DepartmentsPanel from "../game/DepartmentsPanel";
 const skillNames = {
   programming: "Programmierung",
   design: "Game Design",
@@ -178,6 +179,7 @@ export default function EmployeesView() {
   const budget = budgets.includes(chosenBudget) ? chosenBudget : budgets[0];
   return (
     <>
+      <DepartmentsPanel />
       <Card className="recruit-panel">
         <div>
           <span className="eyebrow">RECRUITING</span>

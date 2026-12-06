@@ -1,3 +1,4 @@
+import TeamPicker from "../game/TeamPicker";
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -602,42 +603,7 @@ export default function TechnologyView() {
             <span className="engine-label">
               Team <em>max. {ENGINE.maxTeam} · Technik zählt</em>
             </span>
-            <div className="engine-team-picker">
-              {free.length === 0 && (
-                <p className="hint">
-                  Alle Teammitglieder sind gerade zugewiesen.
-                </p>
-              )}
-              {free.map((e) => {
-                const on = draft.team.includes(e.id);
-                return (
-                  <button
-                    type="button"
-                    key={e.id}
-                    className={on ? "selected" : ""}
-                    aria-pressed={on}
-                    disabled={!on && team.length >= ENGINE.maxTeam}
-                    onClick={() =>
-                      update(
-                        "team",
-                        on
-                          ? team.filter((id) => id !== e.id)
-                          : [...team, e.id],
-                      )
-                    }
-                  >
-                    <b>{initials(e.name)}</b>
-                    <span>
-                      {e.name}
-                      <small>
-                        {e.role} · Technik {Math.round(e.skills.programming)}
-                      </small>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
+            <TeamPicker value={team} onChange={(ids) => update("team", ids)} minimum={ENGINE.maxTeam} maximum={ENGINE.maxTeam} skill="programming" />
             <div className="engine-summary">
               <div className="engine-summary-level">
                 <span>Ziel-Level</span>

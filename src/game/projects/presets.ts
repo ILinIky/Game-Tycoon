@@ -66,6 +66,7 @@ export function applyProductionPreset(
       name: current.name,
       genre: current.genre,
       team,
+      departmentId: state.departments?.some((d) => d.id === preset.settings.departmentId) ? preset.settings.departmentId : undefined,
       platforms,
       engine: engineExists ? preset.settings.engine : state.engines[0].id,
     },

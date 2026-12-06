@@ -31,6 +31,13 @@ import { compactEuro } from "../game/GroupPortfolio";
 
 const pct = (n: number, digits = 1) =>
   `${n >= 0 ? "+" : ""}${n.toLocaleString("de-DE", { maximumFractionDigits: digits })} %`;
+const sharePrice = (value: number) =>
+  value.toLocaleString("de-DE", {
+    style: "currency",
+    currency: "EUR",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: value < 1 ? 4 : 2,
+  });
 
 /** Marked points: roughly one per quarter plus the first and the latest. */
 const markedPoints = (count: number) => {
@@ -61,12 +68,7 @@ function PriceChart({ points }: { points: { day: number; price: number }[] }) {
     )
     .join(" ");
   const up = points[last].price >= points[0].price;
-  const price = (v: number) =>
-    v.toLocaleString("de-DE", {
-      style: "currency",
-      currency: "EUR",
-      maximumFractionDigits: v < 100 ? 2 : 0,
-    });
+  const price = sharePrice;
   // Dots are HTML so they stay round although the SVG stretches.
   const at = (i: number) => ({
     left: `${(i / last) * 100}%`,
@@ -255,6 +257,10 @@ export default function StockView() {
   const mood = stock.sentiment;
   const cycle = marketIndex(s.day);
   const free = stock.shares - stock.owned - stock.rivalStake;
+  const points = [
+    ...stock.history.filter((p) => p.day < s.day),
+    { day: s.day, price: stock.price },
+  ];
   return (
     <div className="stock-view">
       <section className="stock-hero">
@@ -262,14 +268,14 @@ export default function StockView() {
           <span className="eyebrow">
             {groupStats(s).name.toUpperCase()} · AKTIE
           </span>
-          <strong className="stock-price">{money(stock.price)}</strong>
+          <strong className="stock-price">{sharePrice(stock.price)}</strong>
           <span className={`stock-change ${change >= 0 ? "up" : "down"}`}>
             {change >= 0 ? (
               <ArrowUpRight size={14} />
             ) : (
               <ArrowDownRight size={14} />
             )}
-            {pct(change)} seit Börsengang ({money(stock.ipoPrice)})
+            {pct(change)} seit Börsengang ({sharePrice(stock.ipoPrice)})
           </span>
         </div>
         <div className="stock-figures">
@@ -304,7 +310,7 @@ export default function StockView() {
           title="Kursverlauf"
           eyebrow={`BÖRSE ${cycle >= 1 ? "IM AUFWIND" : "UNTER DRUCK"} · INDEX ${cycle.toLocaleString("de-DE", { maximumFractionDigits: 2 })}`}
         />
-        <PriceChart points={stock.history} />
+        <PriceChart points={points} />
       </Card>
       <div className="two-columns">
         <Card className="stock-quarter">

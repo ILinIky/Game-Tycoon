@@ -12,6 +12,8 @@ import {
   QUARTER_DAYS,
   stockOnRelease,
   stockTick,
+  fairMarketCap,
+  marketCap,
 } from "./stock";
 import {
   buyOutRival,
@@ -20,8 +22,11 @@ import {
   resolveTakeover,
   rivalsCopy,
   releaseRivalGame,
+  acquireStudio,
 } from "./rivals";
 import { cheapestCompanies, companyOffer } from "./companyMarket";
+import { buyCompany, sellCompany, currentValue, groupStats } from "./holdings";
+import { validateSave } from "../persistence/saves";
 
 function rich(): GameState {
   const s = initialState();
@@ -87,6 +92,58 @@ describe("Börsengang und Aktie", () => {
     goPublic(s, 0.25);
     for (let i = 0; i < 14; i++) s = tick(s);
     expect(s.stock!.history.length).toBeGreaterThan(1);
+    expect(marketCap(s.stock!)).toBeCloseTo(fairMarketCap(s), 5);
+  });
+  it("bewertet mehrere Barübernahmen und Verkäufe sofort am selben Tag", () => {
+    const s = rich();
+    s.company.cash = 1e12;
+    goPublic(s, 0.15);
+    const day = s.day;
+    for (const c of cheapestCompanies(s, 3)) {
+      const previous = s.stock!.price;
+      buyCompany(s, companyOffer(c));
+      expect(s.stock!.price).not.toBe(previous);
+      expect(marketCap(s.stock!)).toBeCloseTo(fairMarketCap(s), 2);
+    }
+    expect(s.day).toBe(day);
+    expect(groupStats(s).holdingsValue).toBe(
+      s.holdings!.reduce((sum, h) => sum + currentValue(h, s.day), 0),
+    );
+    sellCompany(s, s.holdings![0].id);
+    expect(marketCap(s.stock!)).toBeCloseTo(fairMarketCap(s), 2);
+  });
+  it("bewertet Aktientausch und Studioübernahme ohne einen Simulationstag", () => {
+    const s = rich();
+    s.company.cash = 1e12;
+    goPublic(s, 0.15);
+    mergeCompany(s, companyOffer(cheapestCompanies(s, 1)[0]));
+    expect(marketCap(s.stock!)).toBeCloseTo(fairMarketCap(s), 2);
+    acquireStudio(s, s.market.competitors[0].name);
+    expect(marketCap(s.stock!)).toBeCloseTo(fairMarketCap(s), 2);
+  });
+  it("zieht Studioverschuldung auch bei mehreren Beteiligungen vom Groupwert ab", () => {
+    const s = rich();
+    s.company.cash = 1e9;
+    const offers = cheapestCompanies(s, 2).map(companyOffer);
+    for (const offer of offers) buyCompany(s, offer);
+    s.company.cash = 0;
+    const positive = groupStats(s);
+    s.company.debt = positive.studio + positive.holdingsValue / 2;
+    const indebted = groupStats(s);
+    expect(indebted.studio).toBe(0);
+    expect(indebted.fundamental).toBeCloseTo(positive.holdingsValue / 2, 5);
+    s.company.debt += positive.holdingsValue;
+    expect(groupStats(s).fundamental).toBe(0);
+  });
+  it("berechnet Quartalsreaktionen vor dem Kurs und repariert alte Kurse beim Laden", () => {
+    const s = rich();
+    goPublic(s, 0.25);
+    s.day += QUARTER_DAYS;
+    stockTick(s);
+    expect(marketCap(s.stock!)).toBeCloseTo(fairMarketCap(s), 5);
+    s.stock!.price *= 3;
+    const loaded = validateSave(s);
+    expect(marketCap(loaded.stock!)).toBeCloseTo(fairMarketCap(loaded), 5);
   });
 });
 

@@ -1,7 +1,8 @@
 import type { Employee, GameState } from "../game/types";
-import { OFFICES } from "../game/config/balance";
 import { IsometricPainter, type Camera } from "./drawing";
 import { isWorking } from "../game/employees/assignment";
+import { officeLayout, decorFootprint } from "../game/office/decor";
+import type { OfficeDecoration } from "../game/types";
 import {
   addLight,
   beginLights,
@@ -206,8 +207,7 @@ function seated(
   // After a release the whole team jumps and cheers.
   const jump = celebrating ? Math.abs(Math.sin(t * 6 + seed)) * 5 : 0;
   const cx = x + 0.47;
-  const at = (dx: number, dy: number, z: number) =>
-    p.point(cx + dx, y + dy, z);
+  const at = (dx: number, dy: number, z: number) => p.point(cx + dx, y + dy, z);
 
   // Legs: thighs on the seat, shins bent down under the desk.
   for (const [dx, knee] of [
@@ -225,7 +225,9 @@ function seated(
   // Far arm (keyboard hand), mostly hidden behind the torso.
   const wave = Math.sin(t * 9 + seed) * 0.03;
   const farShoulder = at(-0.16, 1.08 + lean, 65 + breathe + jump);
-  const farElbow = celebrating ? at(-0.24, 1.04, 84 + jump) : at(-0.2, 0.9, 53.5);
+  const farElbow = celebrating
+    ? at(-0.24, 1.04, 84 + jump)
+    : at(-0.2, 0.9, 53.5);
   const farHand = celebrating
     ? at(-0.2 + wave, 1.0, 101 + jump)
     : at(0.08 + tap * 0.025, 0.64, 57.5 + Math.abs(tap) * 1.4);
@@ -305,13 +307,20 @@ function seated(
     p.ellipse({ x: head.x - 1.5 * k, y: head.y - 9.5 * k }, 4, 3.4, hair);
   }
   if (style !== 1)
-    p.ellipse({ x: head.x + 6.6 * k, y: head.y + 1.2 * k }, 1.8, 2.6, shade(skin, 0.9));
+    p.ellipse(
+      { x: head.x + 6.6 * k, y: head.y + 1.2 * k },
+      1.8,
+      2.6,
+      shade(skin, 0.9),
+    );
 
   chairBack();
 
   // Near arm (mouse hand), fully visible in front of the chair back.
   const nearShoulder = at(0.17, 1.08 + lean, 65 + breathe + jump);
-  const nearElbow = celebrating ? at(0.3, 1.04, 84 + jump) : at(0.27, 0.9, 53.5);
+  const nearElbow = celebrating
+    ? at(0.3, 1.04, 84 + jump)
+    : at(0.27, 0.9, 53.5);
   const wiggle = working ? Math.sin(t * 2.2 + seed) * 0.012 : 0;
   const mouseHand = celebrating
     ? at(0.26 - wave, 1.0, 101 + jump)
@@ -334,7 +343,14 @@ function glowSprite() {
   glowCanvas = document.createElement("canvas");
   glowCanvas.width = glowCanvas.height = size;
   const g = glowCanvas.getContext("2d")!;
-  const gradient = g.createRadialGradient(size / 2, size / 2, 1, size / 2, size / 2, size / 2);
+  const gradient = g.createRadialGradient(
+    size / 2,
+    size / 2,
+    1,
+    size / 2,
+    size / 2,
+    size / 2,
+  );
   gradient.addColorStop(0, "rgba(145,220,197,1)");
   gradient.addColorStop(1, "rgba(145,203,181,0)");
   g.fillStyle = gradient;
@@ -361,7 +377,8 @@ function skyLayer(
 ) {
   const ratio = c.getTransform().a || 1;
   const key = `${Math.round(w)}x${Math.round(h)}@${ratio}:${day}`;
-  if (sky && sky.key === key && Math.abs(t - sky.time) < 0.25) return sky.canvas;
+  if (sky && sky.key === key && Math.abs(t - sky.time) < 0.25)
+    return sky.canvas;
   const canvas = sky?.canvas ?? document.createElement("canvas");
   if (sky?.key !== key) {
     canvas.width = Math.max(1, Math.round(w * ratio));
@@ -373,7 +390,14 @@ function skyLayer(
   paintSky(g, w, h, t);
   skyMood(g, w, h, t);
   // Soft light over the room, part of the cached background.
-  const glow = g.createRadialGradient(w * 0.46, h * 0.39, 0, w * 0.46, h * 0.4, w * 0.57);
+  const glow = g.createRadialGradient(
+    w * 0.46,
+    h * 0.39,
+    0,
+    w * 0.46,
+    h * 0.4,
+    w * 0.57,
+  );
   glow.addColorStop(0, "#b0ba8e19");
   glow.addColorStop(1, "#b0ba8e00");
   g.fillStyle = glow;
@@ -394,7 +418,8 @@ function screenLayer(
   const key = `${name}:${Math.round(w)}x${Math.round(h)}@${ratio}`;
   let layer = layers.get(key);
   if (!layer) {
-    for (const k of layers.keys()) if (k.startsWith(`${name}:`)) layers.delete(k);
+    for (const k of layers.keys())
+      if (k.startsWith(`${name}:`)) layers.delete(k);
     layer = document.createElement("canvas");
     // Same pixel size as the main canvas: a 1:1 copy needs no filtering.
     layer.width = Math.max(1, Math.round(w * ratio));
@@ -422,10 +447,19 @@ function facilityProp(
   if (id === "coffee") {
     p.box(x, y, 0.55, 0.75, 0, 40, wood);
     p.box(x + 0.08, y + 0.1, 0.32, 0.3, 40, 26, metal);
-    p.box(x + 0.4, y + 0.14, 0.04, 0.2, 52, 3, ["#c9cfc0", "#7d8a83", "#9aa69c"]);
+    p.box(x + 0.4, y + 0.14, 0.04, 0.2, 52, 3, [
+      "#c9cfc0",
+      "#7d8a83",
+      "#9aa69c",
+    ]);
     p.box(x + 0.15, y + 0.5, 0.1, 0.1, 40, 7, cream);
     p.box(x + 0.32, y + 0.55, 0.1, 0.1, 40, 7, cream);
-    p.ellipse(p.point(x + 0.42, y + 0.25, 64), 2.5, 2.5, Math.sin(t * 3) > 0 ? "#e8b86a" : "#8fbf9f");
+    p.ellipse(
+      p.point(x + 0.42, y + 0.25, 64),
+      2.5,
+      2.5,
+      Math.sin(t * 3) > 0 ? "#e8b86a" : "#8fbf9f",
+    );
     steam(p, x + 0.2, y + 0.55, 48, t + x);
   } else if (id === "lounge") {
     p.ellipse(p.point(x + 0.35, y + 0.95, 6), 15, 8, "#a3765c");
@@ -441,7 +475,11 @@ function facilityProp(
       `hsl(${(t * 40) % 360} 55% 62%)`,
     );
     addLight(p.point(x + 0.5, y + 0.22, 44), 40 * p.scale, "190,160,240", 0.8);
-    p.box(x + 0.47, y + 0.08, 0.08, 0.3, 28, 4, ["#d9b47b", "#8a7046", "#a8885a"]);
+    p.box(x + 0.47, y + 0.08, 0.08, 0.3, 28, 4, [
+      "#d9b47b",
+      "#8a7046",
+      "#a8885a",
+    ]);
   } else if (id === "library") {
     p.box(x, y, 0.32, 0.78, 0, 66, wood);
     const colors = ["#a8604e", "#5f7f95", "#c2a35f", "#6d8a5e", "#8a6aa0"];
@@ -450,7 +488,11 @@ function facilityProp(
         p.line(
           [
             p.point(x + 0.33, y + 0.08 + i * 0.11, 6 + shelf * 21),
-            p.point(x + 0.33, y + 0.08 + i * 0.11, 20 + shelf * 21 - ((i * 3 + shelf) % 4)),
+            p.point(
+              x + 0.33,
+              y + 0.08 + i * 0.11,
+              20 + shelf * 21 - ((i * 3 + shelf) % 4),
+            ),
           ],
           colors[(i + shelf * 2) % colors.length],
           4,
@@ -459,7 +501,10 @@ function facilityProp(
     p.box(x, y + 0.05, 0.5, 0.62, 0, 70, ["#3b4a50", "#1e2a2f", "#2a383d"]);
     for (let row = 0; row < 6; row++) {
       p.line(
-        [p.point(x + 0.505, y + 0.12, 8 + row * 10), p.point(x + 0.505, y + 0.6, 8 + row * 10)],
+        [
+          p.point(x + 0.505, y + 0.12, 8 + row * 10),
+          p.point(x + 0.505, y + 0.6, 8 + row * 10),
+        ],
         "#15211f",
         1,
       );
@@ -475,16 +520,27 @@ function facilityProp(
     }
   } else if (id === "sound") {
     p.box(x, y, 0.5, 0.75, 0, 34, wood);
-    p.box(x + 0.05, y + 0.05, 0.4, 0.65, 34, 4, ["#3d4a4f", "#263236", "#30393e"]);
+    p.box(x + 0.05, y + 0.05, 0.4, 0.65, 34, 4, [
+      "#3d4a4f",
+      "#263236",
+      "#30393e",
+    ]);
     for (let i = 0; i < 5; i++) {
       const lvl = 2 + Math.abs(Math.sin(t * 4 + i)) * 7;
       p.line(
-        [p.point(x + 0.25, y + 0.15 + i * 0.11, 39), p.point(x + 0.25, y + 0.15 + i * 0.11, 39 + lvl)],
+        [
+          p.point(x + 0.25, y + 0.15 + i * 0.11, 39),
+          p.point(x + 0.25, y + 0.15 + i * 0.11, 39 + lvl),
+        ],
         i % 2 ? "#e8b86a" : "#8fe0a8",
         2,
       );
     }
-    p.box(x + 0.05, y - 0.02, 0.22, 0.2, 38, 26, ["#2c3538", "#1b2326", "#232c2f"]);
+    p.box(x + 0.05, y - 0.02, 0.22, 0.2, 38, 26, [
+      "#2c3538",
+      "#1b2326",
+      "#232c2f",
+    ]);
     p.ellipse(p.point(x + 0.28, y + 0.08, 52), 4, 4, "#55666b");
   } else if (id === "testlab") {
     p.box(x, y, 0.55, 0.75, 0, 30, wood);
@@ -498,16 +554,45 @@ function facilityProp(
       ],
       Math.sin(t * 2) > 0 ? "#5d9d8d" : "#6aa6c0",
     );
-    p.box(x + 0.38, y + 0.3, 0.12, 0.16, 30, 3, ["#5b6470", "#3a414a", "#474f59"]);
+    p.box(x + 0.38, y + 0.3, 0.12, 0.16, 30, 3, [
+      "#5b6470",
+      "#3a414a",
+      "#474f59",
+    ]);
   } else if (id === "workshop") {
     p.box(x, y, 0.55, 0.78, 0, 36, ["#8d8670", "#5d574a", "#726b5b"]);
-    p.box(x + 0.1, y + 0.1, 0.25, 0.25, 36, 14, ["#4b6873", "#2f434a", "#3b545d"]);
-    p.ellipse(p.point(x + 0.36, y + 0.2, 46), 1.8, 1.8, Math.sin(t * 5) > 0 ? "#e86a6a" : "#8fe0a8");
-    p.line([p.point(x + 0.2, y + 0.5, 37), p.point(x + 0.45, y + 0.62, 37)], "#c9cfc0", 2);
-    p.line([p.point(x + 0.3, y + 0.45, 37), p.point(x + 0.3, y + 0.7, 37)], "#d9b47b", 2);
+    p.box(x + 0.1, y + 0.1, 0.25, 0.25, 36, 14, [
+      "#4b6873",
+      "#2f434a",
+      "#3b545d",
+    ]);
+    p.ellipse(
+      p.point(x + 0.36, y + 0.2, 46),
+      1.8,
+      1.8,
+      Math.sin(t * 5) > 0 ? "#e86a6a" : "#8fe0a8",
+    );
+    p.line(
+      [p.point(x + 0.2, y + 0.5, 37), p.point(x + 0.45, y + 0.62, 37)],
+      "#c9cfc0",
+      2,
+    );
+    p.line(
+      [p.point(x + 0.3, y + 0.45, 37), p.point(x + 0.3, y + 0.7, 37)],
+      "#d9b47b",
+      2,
+    );
   } else if (id === "academy") {
-    p.line([p.point(x + 0.3, y + 0.2, 0), p.point(x + 0.3, y + 0.38, 72)], "#5d574a", 2.5);
-    p.line([p.point(x + 0.3, y + 0.56, 0), p.point(x + 0.3, y + 0.38, 72)], "#5d574a", 2.5);
+    p.line(
+      [p.point(x + 0.3, y + 0.2, 0), p.point(x + 0.3, y + 0.38, 72)],
+      "#5d574a",
+      2.5,
+    );
+    p.line(
+      [p.point(x + 0.3, y + 0.56, 0), p.point(x + 0.3, y + 0.38, 72)],
+      "#5d574a",
+      2.5,
+    );
     p.polygon(
       [
         p.point(x + 0.31, y + 0.14, 34),
@@ -518,20 +603,37 @@ function facilityProp(
       "#f1ead6",
     );
     p.line(
-      [p.point(x + 0.32, y + 0.2, 42), p.point(x + 0.32, y + 0.34, 55), p.point(x + 0.32, y + 0.46, 49), p.point(x + 0.32, y + 0.58, 66)],
+      [
+        p.point(x + 0.32, y + 0.2, 42),
+        p.point(x + 0.32, y + 0.34, 55),
+        p.point(x + 0.32, y + 0.46, 49),
+        p.point(x + 0.32, y + 0.58, 66),
+      ],
       "#6aa08a",
       2,
     );
     p.box(x + 0.5, y + 0.15, 0.18, 0.18, 0, 18, wood);
     p.box(x + 0.5, y + 0.5, 0.18, 0.18, 0, 18, wood);
   } else if (id === "showroom") {
-    p.box(x + 0.05, y + 0.1, 0.45, 0.55, 0, 30, ["#e8e2d0", "#a8a28f", "#c6c0ac"]);
+    p.box(x + 0.05, y + 0.1, 0.45, 0.55, 0, 30, [
+      "#e8e2d0",
+      "#a8a28f",
+      "#c6c0ac",
+    ]);
     const bob = Math.sin(t * 1.5) * 1.5;
-    p.box(x + 0.2, y + 0.3, 0.14, 0.14, 30, 8, ["#c9a24f", "#8a6b2c", "#a7853b"]);
+    p.box(x + 0.2, y + 0.3, 0.14, 0.14, 30, 8, [
+      "#c9a24f",
+      "#8a6b2c",
+      "#a7853b",
+    ]);
     p.ellipse(p.point(x + 0.27, y + 0.37, 46 + bob), 6, 7, "#e3bd5f");
     p.ellipse(p.point(x + 0.27, y + 0.37, 47 + bob), 3, 3.5, "#f6dc95");
     p.polygon(
-      [p.point(x + 0.27, y + 0.37, 120), p.point(x - 0.05, y + 0.1, 30), p.point(x + 0.55, y + 0.65, 30)],
+      [
+        p.point(x + 0.27, y + 0.37, 120),
+        p.point(x - 0.05, y + 0.1, 30),
+        p.point(x + 0.55, y + 0.65, 30),
+      ],
       `rgba(255,236,190,${0.1 + Math.sin(t * 2) * 0.03})`,
     );
   } else {
@@ -753,7 +855,8 @@ function desk(
                   ? "❤️"
                   : null;
   const bubble = !!mood && cycle < 2.2;
-  if (bubble) moodBubble(p, p.point(x + 0.62, y + 1.0, 112), mood!, cycle / 2.2);
+  if (bubble)
+    moodBubble(p, p.point(x + 0.62, y + 1.0, 112), mood!, cycle / 2.2);
   if (working && !bubble) {
     const rise = (t * 0.4 + (seed % 4)) % 3;
     const alpha = Math.max(0, 1 - rise / 3);
@@ -772,7 +875,8 @@ function desk(
     );
     c.globalAlpha = 1;
   }
-  if (employee.stress > 60) stressCloud(p, p.point(x + 0.5, y + 1.05, 108), t + seed);
+  if (employee.stress > 60)
+    stressCloud(p, p.point(x + 0.5, y + 1.05, 108), t + seed);
 }
 function strolling(
   p: IsometricPainter,
@@ -832,6 +936,72 @@ function strolling(
   c.strokeRect(18, -41, 5, 4);
   c.restore();
 }
+export function studioProjection(
+  w: number,
+  h: number,
+  level: number,
+  camera: Camera,
+) {
+  const { rw, rh } = officeLayout(level);
+  const extraDepth = Math.max(0, rw + rh - 12.8);
+  const scale =
+    Math.min(w / (940 + extraDepth * 60), h / (720 + extraDepth * 47)) *
+    camera.zoom;
+  return {
+    scale,
+    origin: {
+      x: w * 0.5 - (rw - rh) * 29 * scale + camera.x,
+      y: h * 0.38 + camera.y,
+    },
+  };
+}
+function decoration(
+  p: IsometricPainter,
+  item: OfficeDecoration,
+  s: GameState,
+  t: number,
+) {
+  const { width: w, depth: d } = decorFootprint(item);
+  const { x, y } = item;
+  if (item.kind === "plant") {
+    plant(p, x + w / 2, y + d / 2, true, t);
+    return;
+  }
+  if (item.kind === "sofa") {
+    p.box(x, y, w, d, 0, 20, ["#809d9c", "#486765", "#5c7f7a"]);
+    p.box(x, y, item.rotated ? 0.15 : w, item.rotated ? d : 0.15, 20, 28, [
+      "#94aba6",
+      "#577770",
+      "#6b8981",
+    ]);
+  } else if (item.kind === "shelf") {
+    p.box(x, y, w, d, 0, 66, wood);
+    for (let i = 0; i < 4; i++)
+      p.box(x + (w * i) / 4, y + d * 0.25, w * 0.18, d * 0.65, 66, 14 + i * 3, [
+        "#adb987",
+        "#718366",
+        "#8c9674",
+      ]);
+  } else if (item.kind === "table") {
+    p.box(x + 0.1, y + 0.1, w - 0.2, d - 0.2, 0, 24, metal);
+    p.box(x, y, w, d, 24, 6, wood);
+  } else {
+    p.box(x, y, w, d, 0, 35, cream);
+    p.box(x + w * 0.25, y + d * 0.25, w * 0.5, d * 0.5, 35, 5, wood);
+    p.line(
+      [p.point(x + w / 2, y + d / 2, 40), p.point(x + w / 2, y + d / 2, 58)],
+      "#e2bc61",
+      6,
+    );
+    p.ellipse(p.point(x + w / 2, y + d / 2, 61), 12, 8, "#efd17b");
+    p.text(
+      s.awards[item.awardIndex ?? 0]?.year.toString() ?? "",
+      p.point(x + w / 2, y + d, 20),
+      7,
+      "#66543c",
+    );
+  }
+}
 export function renderStudio(
   c: CanvasRenderingContext2D,
   w: number,
@@ -847,26 +1017,20 @@ export function renderStudio(
   setEnvironment(computeEnvironment(s.day));
   beginLights();
   const newest = s.games[0];
-  if (lastRelease !== null && newest && newest.id !== lastRelease && s.day - newest.releasedDay <= 1)
+  if (
+    lastRelease !== null &&
+    newest &&
+    newest.id !== lastRelease &&
+    s.day - newest.releasedDay <= 1
+  )
     celebrateUntil = ambienceTime + 6;
   lastRelease = newest?.id;
   celebrating = ambienceTime < celebrateUntil;
   c.drawImage(skyLayer(c, w, h, ambienceTime, s.day), 0, 0, w, h);
   const level = s.company.office;
-  const cols = [2, 3, 4, 6, 8, 10, 10, 10][level] ?? 10;
-  const slots = OFFICES[level].capacity;
-  const rows = Math.ceil(slots / cols);
-  const rw = Math.max(7, cols * 2.05 + 1),
-    rh = Math.max(5.8, rows * 1.85 + 2);
-  const extraDepth = Math.max(0, rw + rh - 12.8);
-  const scale =
-    Math.min(w / (940 + extraDepth * 60), h / (720 + extraDepth * 47)) *
-    camera.zoom;
-  const p = new IsometricPainter(
-    c,
-    { x: w * 0.5 - (rw - rh) * 29 * scale + camera.x, y: h * 0.38 + camera.y },
-    scale,
-  );
+  const { cols, slots, rw, rh } = officeLayout(level);
+  const { scale, origin } = studioProjection(w, h, level, camera);
+  const p = new IsometricPainter(c, origin, scale);
   const hits: SceneTarget[] = [];
   const hit = (
     kind: SceneTarget["kind"],
@@ -904,13 +1068,13 @@ export function renderStudio(
   }
   p.box(-0.12, -0.12, 0.13, rh + 0.25, 0, 176, [
     "#e9dfc8",
-    "#bdc8b6",
-    "#d6dac3",
+    s.officeDesign?.wall ?? "#bdc8b6",
+    s.officeDesign ? shade(s.officeDesign.wall, 1.08) : "#d6dac3",
   ]);
   p.box(-0.12, -0.12, rw + 0.25, 0.13, 0, 176, [
     "#f2e7d0",
-    "#c8cdb4",
-    "#b8c3b1",
+    s.officeDesign ? shade(s.officeDesign.wall, 1.04) : "#c8cdb4",
+    s.officeDesign ? shade(s.officeDesign.wall, 0.97) : "#b8c3b1",
   ]);
   p.line([p.point(0.02, 0, 10), p.point(rw, 0, 10)], "#afb7a0", 5);
   p.line([p.point(0, 0.02, 10), p.point(0, rh, 10)], "#b3baa4", 5);
@@ -1105,14 +1269,21 @@ export function renderStudio(
     y: 1.55 + Math.floor(i / cols) * 1.75,
   }));
   drawables.sort((a, b) => a.x + a.y - (b.x + b.y));
+  const decorations = [...(s.officeDesign?.items ?? [])]
+    .filter((d) => !d.stored)
+    .sort((a, b) => a.x + a.y - b.x - b.y);
+  let decorationIndex = 0;
   const walkers: { e: Employee; x: number; y: number }[] = [];
   for (const seat of drawables) {
+    while (
+      decorationIndex < decorations.length &&
+      decorations[decorationIndex].x + decorations[decorationIndex].y <=
+        seat.x + seat.y
+    )
+      decoration(p, decorations[decorationIndex++], s, ambienceTime);
     const e = s.employees[seat.i];
     const cycle = e ? (t + (hash(e.id) % 12)) % 34 : 0;
-    const walking =
-      !!e &&
-      cycle > 25 &&
-      !isWorking(s, e.id);
+    const walking = !!e && cycle > 25 && !isWorking(s, e.id);
     desk(
       p,
       seat.x,
@@ -1148,6 +1319,8 @@ export function renderStudio(
         28,
       );
   }
+  while (decorationIndex < decorations.length)
+    decoration(p, decorations[decorationIndex++], s, ambienceTime);
   walkers
     .sort((a, b) => a.x + a.y - b.x - b.y)
     .forEach(({ e, x, y }) => {

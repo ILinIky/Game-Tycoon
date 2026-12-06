@@ -1,3 +1,4 @@
+import TeamPicker from "../game/TeamPicker";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Briefcase, CalendarClock, Check, Handshake, X } from "lucide-react";
@@ -170,32 +171,7 @@ export default function ContractsView() {
                 </small>
                 {open ? (
                   <div className="contract-assign">
-                    <div className="contract-picker">
-                      {free.length === 0 && <p className="hint">Alle Mitarbeiter sind beschäftigt.</p>}
-                      {free.map((e) => {
-                        const on = chosen.includes(e.id);
-                        return (
-                          <button
-                            type="button"
-                            key={e.id}
-                            className={on ? "selected" : ""}
-                            aria-pressed={on}
-                            disabled={!on && chosen.length >= 3}
-                            onClick={() =>
-                              setTeam(on ? chosen.filter((id) => id !== e.id) : [...chosen, e.id])
-                            }
-                          >
-                            <b>{initials(e.name)}</b>
-                            <span>
-                              {e.name.split(" ")[0]}
-                              <small>
-                                {FOCUS_LABEL[o.focus]} {Math.round(e.skills[o.focus])}
-                              </small>
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <TeamPicker value={chosen} onChange={setTeam} minimum={3} maximum={3} skill={o.focus} />
                     {chosen.length > 0 && (
                       <p className={`contract-estimate ${fits ? "ok" : "late"}`}>
                         ≈{est.days} Tage · {Math.round(est.factor * 100)} % Zahlung ·{" "}
